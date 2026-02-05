@@ -27,15 +27,16 @@ services:
       dockerfile: Dockerfile
     container_name: wollee_backend
     restart: unless-stopped
+    network_mode: host
     env_file:
       - .env
     environment:
-      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:${POSTGRES_PORT}/${POSTGRES_DB}
+      - DB_HOST=localhost
+      - DB_PORT=${POSTGRES_PORT}
       - SECRET_KEY=${DJANGO_SECRET_KEY}
       - DEBUG=${DJANGO_DEBUG}
       - ALLOWED_HOSTS=${DJANGO_ALLOWED_HOSTS}
-    ports:
-      - "${BACKEND_PORT}:8000"
     volumes:
       - ./backend:/app
     depends_on:
@@ -45,7 +46,7 @@ services:
       sh -c "python manage.py migrate &&
              python manage.py collectstatic --noinput &&
              python manage.py ensure_superuser &&
-             python manage.py runserver 0.0.0.0:8000"
+             python manage.py runserver 0.0.0.0:${BACKEND_PORT}"
 
   frontend:
     build:

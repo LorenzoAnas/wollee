@@ -76,8 +76,8 @@ DATABASES = {
         'NAME': os.getenv('POSTGRES_DB', 'wollee_db'),
         'USER': os.getenv('POSTGRES_USER', 'wollee_user'),
         'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'wollee_password'),
-        'HOST': 'db',
-        'PORT': '5432',
+        'HOST': os.getenv('DB_HOST', 'db'),
+        'PORT': os.getenv('DB_PORT', '5432'),
     }
 }
 
