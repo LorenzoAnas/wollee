@@ -75,4 +75,34 @@ export const authAPI = {
     api.get('/api/auth/profile/'),
 };
 
+export const deviceAPI = {
+  // List all devices (optional query: ?active=true/false)
+  getDevices: (params = {}) =>
+    api.get('/api/devices/', { params }),
+  
+  // Get a single device by ID
+  getDevice: (id) =>
+    api.get(`/api/devices/${id}/`),
+  
+  // Create a new device
+  createDevice: (deviceData) =>
+    api.post('/api/devices/', deviceData),
+  
+  // Update a device (full update)
+  updateDevice: (id, deviceData) =>
+    api.put(`/api/devices/${id}/`, deviceData),
+  
+  // Partial update a device
+  patchDevice: (id, deviceData) =>
+    api.patch(`/api/devices/${id}/`, deviceData),
+  
+  // Delete a device
+  deleteDevice: (id) =>
+    api.delete(`/api/devices/${id}/`),
+  
+  // Send Wake-on-LAN packet
+  wakeDevice: (id) =>
+    api.post(`/api/devices/${id}/wake/`),
+};
+
 export default api;
