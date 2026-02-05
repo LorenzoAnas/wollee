@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     'corsheaders',
     # Local apps
     'authentication',
+    'devices',
 ]
 
 MIDDLEWARE = [
