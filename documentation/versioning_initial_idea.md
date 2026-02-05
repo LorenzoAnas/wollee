@@ -11,18 +11,6 @@ A docker web application to turn on configured devices with wake on lan.
 
 versioning idea:
 
-I'll help you create a versioning plan for your Wake-on-LAN application. Let me first explore the current state of your workspace to understand what exists.  
-
-Read [](file:///c%3A/Users/loren/OneDrive/Documenti/GitHub/wollee)
-
-Searched codebase for "docker compose dockerfile backend frontend configuration", 1 result
-
-Now I can see this is a fresh project. Let me create a structured versioning plan for building your Wake-on-LAN application from the ground up. 
-
-Asked 3 questions (Version 1.0, Priorities, Testing)
-
-Perfect! Now I'll create a comprehensive versioning plan for your application.
-
 ## Plan: Wake-on-LAN Application Versioning Roadmap
 
 Building a production-ready Wake-on-LAN web application with Docker, Django, React, and PostgreSQL. The roadmap progresses from foundational infrastructure through core functionality to production features including Cloudflare tunnel, monitoring, and backups. Testing is integrated throughout.
