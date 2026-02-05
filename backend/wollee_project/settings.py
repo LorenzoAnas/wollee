@@ -21,6 +21,24 @@ DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
 ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
+# CSRF Settings for Cloudflare Tunnel
+CSRF_TRUSTED_ORIGINS = [
+    'http://localhost:3333',
+    'http://127.0.0.1:3333',
+    f"http://localhost:{os.getenv('FRONTEND_PORT', '3000')}",
+    f"http://127.0.0.1:{os.getenv('FRONTEND_PORT', '3000')}",
+    'https://wollee.dockforge.xyz',
+    'https://wollee-api.dockforge.xyz',
+]
+
+# Add host IP to CSRF trusted origins
+HOST_IP = os.getenv('HOST_IP')
+if HOST_IP:
+    CSRF_TRUSTED_ORIGINS.extend([
+        f"http://{HOST_IP}:{os.getenv('FRONTEND_PORT', '3000')}",
+        f"http://{HOST_IP}:{os.getenv('BACKEND_PORT', '8000')}",
+    ])
+
 # Application definition
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -138,19 +156,25 @@ SIMPLE_JWT = {
 }
 
 # CORS Settings
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    f"http://localhost:{os.getenv('FRONTEND_PORT', '3000')}",
-    f"http://127.0.0.1:{os.getenv('FRONTEND_PORT', '3000')}",
-]
-
-# Add the host IP to CORS if configured
-HOST_IP = os.getenv('HOST_IP')
-if HOST_IP:
-    CORS_ALLOWED_ORIGINS.extend([
-        f"http://{HOST_IP}:{os.getenv('FRONTEND_PORT', '3000')}",
-        f"http://{HOST_IP}:3000",  # Allow default port too
-    ])
+# Read CORS origins from environment variable  
+cors_origins_env = os.getenv('CORS_ALLOWED_ORIGINS', '')
+if cors_origins_env:
+    CORS_ALLOWED_ORIGINS = [origin.strip() for origin in cors_origins_env.split(',')]
+else:
+    # Fallback to default origins
+    CORS_ALLOWED_ORIGINS = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        f"http://localhost:{os.getenv('FRONTEND_PORT', '3000')}",
+        f"http://127.0.0.1:{os.getenv('FRONTEND_PORT', '3000')}",
+    ]
+    
+    # Add the host IP to CORS if configured
+    HOST_IP = os.getenv('HOST_IP')
+    if HOST_IP:
+        CORS_ALLOWED_ORIGINS.extend([
+            f"http://{HOST_IP}:{os.getenv('FRONTEND_PORT', '3000')}",
+            f"http://{HOST_IP}:3000",  # Allow default port too
+        ])
 
 CORS_ALLOW_CREDENTIALS = True

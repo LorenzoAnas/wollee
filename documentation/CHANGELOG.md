@@ -2,6 +2,98 @@
 
 All notable changes to the Wollee project will be documented in this file.
 
+## [v0.9] - 2026-02-05 🌐 Cloudflare Tunnel & Production Security
+
+### 🔒 Security Hardening
+
+**Removed Unsafe Auto-Created Admin User:**
+- Removed automatic `ensure_superuser` command from docker-compose
+- Deleted default `admin/admin123` user (major security improvement)
+- Superuser must now be created manually via `docker-compose exec backend python manage.py createsuperuser`
+
+**CSRF Protection for Cloudflare:**
+- Added `CSRF_TRUSTED_ORIGINS` to Django settings
+- Configured trusted origins for:
+  - Local development (localhost, 127.0.0.1)
+  - LAN access (HOST_IP)
+  - Cloudflare domains (wollee.dockforge.xyz, wollee-api.dockforge.xyz)
+- Django admin now works correctly via Cloudflare tunnel
+
+**Production Configuration:**
+- Set `DJANGO_DEBUG=False` in .env
+- Added Cloudflare domains to `DJANGO_ALLOWED_HOSTS`
+- Configured CORS for HTTPS Cloudflare access
+- Generated strong `DJANGO_SECRET_KEY`
+- Updated `POSTGRES_PASSWORD` to secure value
+
+### 🌐 Cloudflare Tunnel Integration
+
+**Frontend Access:**
+- https://wollee.dockforge.xyz → React frontend (port 3333)
+
+**Backend API Access:**
+- https://wollee-api.dockforge.xyz → Django API (port 8888)
+
+**Configuration:**
+- Frontend `.env` with `REACT_APP_API_URL=https://wollee-api.dockforge.xyz`
+- Backend settings with environment-based `CORS_ALLOWED_ORIGINS`
+- Support for both LAN and Cloudflare access simultaneously
+
+### 📚 New Documentation
+
+**[USER_MANAGEMENT.md](USER_MANAGEMENT.md):**
+- Complete guide to user management
+- Creating secure superusers
+- Managing users via Django admin
+- Password reset procedures
+- Security best practices
+- Troubleshooting authentication issues
+- Quick reference commands
+
+**[cloudflare-setup.md](cloudflare-setup.md):**
+- Cloudflare tunnel configuration steps
+- DNS setup for wollee domains
+- config.yml ingress rules
+- Testing Cloudflare access
+
+**[DEPLOYMENT.md](DEPLOYMENT.md):**
+- Production deployment checklist
+- Security pre-deployment steps
+- Superuser creation in step 3
+- Post-deployment testing
+- Troubleshooting guide
+- Rollback procedures
+
+### Changed
+
+**docker-compose.yml:**
+- Removed `python manage.py ensure_superuser` from backend command
+- Backend now only runs: migrate, collectstatic, runserver
+
+**backend/wollee_project/settings.py:**
+- Reads `CORS_ALLOWED_ORIGINS` from environment variable
+- Added `CSRF_TRUSTED_ORIGINS` configuration
+- Dynamic CORS configuration based on environment
+
+**.env:**
+- `DJANGO_DEBUG=False` (production mode)
+- Added `CLOUDFLARE_FRONTEND_URL` and `CLOUDFLARE_BACKEND_URL`
+- Added `CORS_ALLOWED_ORIGINS` with Cloudflare domains
+- Updated to secure credentials
+
+### Security Notes
+
+⚠️ **Breaking Change**: No default admin user is created automatically.
+- **Action Required**: After deployment, run `docker-compose exec backend python manage.py createsuperuser`
+- Choose a secure username (NOT 'admin') and strong password
+- See [USER_MANAGEMENT.md](USER_MANAGEMENT.md) for complete guide
+
+✅ **Benefits:**
+- No default credentials to exploit
+- Forced secure password selection
+- Administrators choose unique usernames
+- Audit trail of who created the superuser
+
 ## [v0.5] - 2026-02-05 🎉 VERIFIED WORKING!
 
 ### 🚀 Major Achievement: REAL DEVICE TEST PASSED!
