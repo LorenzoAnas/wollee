@@ -15,6 +15,9 @@ class DeviceSerializer(serializers.ModelSerializer):
             'name',
             'mac_address',
             'ip_address',
+            'broadcast_address',
+            'port',
+            'tcp_check_port',
             'description',
             'is_active',
             'last_wol_sent',
@@ -62,4 +65,7 @@ class DeviceWakeSerializer(serializers.Serializer):
     message = serializers.CharField()
     device_name = serializers.CharField()
     mac_address = serializers.CharField()
+    broadcast_address = serializers.CharField(required=False)
+    port = serializers.IntegerField(required=False)
     timestamp = serializers.DateTimeField()
+    device_online = serializers.BooleanField(required=False, allow_null=True)

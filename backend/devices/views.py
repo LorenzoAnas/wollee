@@ -3,13 +3,82 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.utils import timezone
-from wakeonlan import send_magic_packet
+import socket
 import logging
 
 from .models import Device
 from .serializers import DeviceSerializer, DeviceWakeSerializer
 
 logger = logging.getLogger(__name__)
+
+
+def send_magic_packet(mac_address, broadcast_address='255.255.255.255', port=9):
+    """
+    Send Wake-on-LAN magic packet to a device.
+    
+    Args:
+        mac_address: Target MAC address (e.g., 'AA:BB:CC:DD:EE:FF')
+        broadcast_address: Broadcast IP address (e.g., '192.168.1.255' or '255.255.255.255')
+        port: UDP port (typically 7 or 9)
+    
+    Returns:
+        True if packet sent successfully
+        
+    Raises:
+        Exception if sending fails
+    """
+    # Normalize MAC address - remove separators
+    mac_clean = mac_address.replace(':', '').replace('-', '').upper()
+    
+    # Validate MAC address
+    if len(mac_clean) != 12:
+        raise ValueError(f"Invalid MAC address length: {mac_address}")
+    
+    # Convert MAC address to bytes
+    try:
+        mac_bytes = bytes.fromhex(mac_clean)
+    except ValueError as e:
+        raise ValueError(f"Invalid MAC address format: {mac_address}")
+    
+    # Create magic packet: 6 bytes of 0xFF + 16 repetitions of MAC address
+    magic_packet = b'\xFF' * 6 + mac_bytes * 16
+    
+    # Create UDP socket and send packet
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+    
+    try:
+        sock.sendto(magic_packet, (broadcast_address, port))
+        logger.info(f"Magic packet sent to {mac_address} via {broadcast_address}:{port}")
+        return True
+    finally:
+        sock.close()
+
+
+def check_device_online(ip_address, tcp_port=None, timeout=3):
+    """
+    Check if a device is online by attempting TCP connection.
+    
+    Args:
+        ip_address: Target IP address
+        tcp_port: TCP port to check (e.g., 22 for SSH, 3389 for RDP)
+        timeout: Connection timeout in seconds
+        
+    Returns:
+        True if device responds on the port, False otherwise
+    """
+    if not tcp_port:
+        return None
+    
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sock.settimeout(timeout)
+        result = sock.connect_ex((ip_address, tcp_port))
+        sock.close()
+        return result == 0
+    except Exception as e:
+        logger.debug(f"Online check failed for {ip_address}:{tcp_port}: {e}")
+        return False
 
 
 class DeviceViewSet(viewsets.ModelViewSet):
@@ -98,6 +167,9 @@ class DeviceViewSet(viewsets.ModelViewSet):
         
         POST /api/devices/{id}/wake/
         
+        Query params:
+            - check_online: If 'true', will check if device comes online (default: false)
+        
         Returns:
             - 200: WoL packet sent successfully
             - 400: Device not active or invalid
@@ -121,9 +193,16 @@ class DeviceViewSet(viewsets.ModelViewSet):
             # Normalize MAC address (remove hyphens, use colons)
             mac_address = device.normalize_mac_address()
             
-            # Send the Wake-on-LAN magic packet
-            # The send_magic_packet can accept MAC address as string
-            send_magic_packet(mac_address)
+            # Get broadcast address and port from device config
+            broadcast_address = device.broadcast_address or '255.255.255.255'
+            port = device.port or 9
+            
+            # Send the Wake-on-LAN magic packet with broadcast address
+            send_magic_packet(
+                mac_address=mac_address,
+                broadcast_address=broadcast_address,
+                port=port
+            )
             
             # Update last_wol_sent timestamp
             device.last_wol_sent = timezone.now()
@@ -131,8 +210,27 @@ class DeviceViewSet(viewsets.ModelViewSet):
             
             logger.info(
                 f"WoL packet sent to {device.name} ({mac_address}) "
-                f"by user {request.user.username}"
+                f"via {broadcast_address}:{port} by user {request.user.username}"
             )
+            
+            # Check if we should verify device came online
+            check_online = request.query_params.get('check_online', 'false').lower() == 'true'
+            device_online = None
+            
+            if check_online and device.tcp_check_port:
+                import time
+                # Wait a bit for device to boot
+                time.sleep(2)
+                device_online = check_device_online(
+                    device.ip_address,
+                    device.tcp_check_port,
+                    timeout=5
+                )
+                logger.info(
+                    f"Device {device.name} online check: "
+                    f"{'ONLINE' if device_online else 'OFFLINE'} "
+                    f"on port {device.tcp_check_port}"
+                )
             
             # Prepare response
             response_data = {
@@ -140,7 +238,10 @@ class DeviceViewSet(viewsets.ModelViewSet):
                 "message": f"Wake-on-LAN packet sent successfully to {device.name}",
                 "device_name": device.name,
                 "mac_address": mac_address,
-                "timestamp": device.last_wol_sent
+                "broadcast_address": broadcast_address,
+                "port": port,
+                "timestamp": device.last_wol_sent,
+                "device_online": device_online
             }
             
             serializer = DeviceWakeSerializer(response_data)

@@ -6,6 +6,9 @@ const DeviceForm = ({ device, onClose, onSuccess }) => {
     name: '',
     mac_address: '',
     ip_address: '',
+    broadcast_address: '255.255.255.255',
+    port: 9,
+    tcp_check_port: '',
     description: '',
     is_active: true,
   });
@@ -18,6 +21,9 @@ const DeviceForm = ({ device, onClose, onSuccess }) => {
         name: device.name || '',
         mac_address: device.mac_address || '',
         ip_address: device.ip_address || '',
+        broadcast_address: device.broadcast_address || '255.255.255.255',
+        port: device.port || 9,
+        tcp_check_port: device.tcp_check_port || '',
         description: device.description || '',
         is_active: device.is_active !== undefined ? device.is_active : true,
       });
@@ -167,6 +173,59 @@ const DeviceForm = ({ device, onClose, onSuccess }) => {
               className={errors.ip_address ? 'error' : ''}
             />
             {errors.ip_address && <span className="field-error">{errors.ip_address}</span>}
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="broadcast_address">Broadcast Address *</label>
+            <input
+              type="text"
+              id="broadcast_address"
+              name="broadcast_address"
+              value={formData.broadcast_address}
+              onChange={handleChange}
+              placeholder="e.g., 192.168.1.255 or 255.255.255.255"
+              className={errors.broadcast_address ? 'error' : ''}
+            />
+            {errors.broadcast_address && <span className="field-error">{errors.broadcast_address}</span>}
+            <small className="field-help">
+              Use your network's broadcast address (e.g., 192.168.1.255) or 255.255.255.255 for global broadcast
+            </small>
+          </div>
+
+          <div className="form-row">
+            <div className="form-group">
+              <label htmlFor="port">WoL UDP Port *</label>
+              <input
+                type="number"
+                id="port"
+                name="port"
+                value={formData.port}
+                onChange={handleChange}
+                placeholder="9"
+                min="1"
+                max="65535"
+                className={errors.port ? 'error' : ''}
+              />
+              {errors.port && <span className="field-error">{errors.port}</span>}
+              <small className="field-help">Typically 7 or 9</small>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="tcp_check_port">TCP Check Port (Optional)</label>
+              <input
+                type="number"
+                id="tcp_check_port"
+                name="tcp_check_port"
+                value={formData.tcp_check_port}
+                onChange={handleChange}
+                placeholder="e.g., 22, 3389, 445"
+                min="1"
+                max="65535"
+                className={errors.tcp_check_port ? 'error' : ''}
+              />
+              {errors.tcp_check_port && <span className="field-error">{errors.tcp_check_port}</span>}
+              <small className="field-help">Port to check if device is online (SSH: 22, RDP: 3389, SMB: 445)</small>
+            </div>
           </div>
 
           <div className="form-group">

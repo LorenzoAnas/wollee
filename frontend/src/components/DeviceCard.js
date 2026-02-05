@@ -77,6 +77,16 @@ const DeviceCard = ({ device, onDeviceUpdate, onDeviceDelete }) => {
           <span className="info-label">IP Address:</span>
           <span className="info-value">{device.ip_address}</span>
         </div>
+        <div className="info-row">
+          <span className="info-label">Broadcast:</span>
+          <span className="info-value">{device.broadcast_address || '255.255.255.255'}:{device.port || 9}</span>
+        </div>
+        {device.tcp_check_port && (
+          <div className="info-row">
+            <span className="info-label">Check Port:</span>
+            <span className="info-value">{device.tcp_check_port}</span>
+          </div>
+        )}
         {device.description && (
           <div className="info-row">
             <span className="info-label">Description:</span>

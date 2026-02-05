@@ -13,6 +13,8 @@ class DeviceAdmin(admin.ModelAdmin):
         'name',
         'mac_address',
         'ip_address',
+        'broadcast_address',
+        'port',
         'is_active_badge',
         'last_wol_sent',
         'created_at'
@@ -27,6 +29,10 @@ class DeviceAdmin(admin.ModelAdmin):
     fieldsets = (
         ('Device Information', {
             'fields': ('name', 'mac_address', 'ip_address', 'description')
+        }),
+        ('Wake-on-LAN Configuration', {
+            'fields': ('broadcast_address', 'port', 'tcp_check_port'),
+            'description': 'Configure WoL broadcast address, UDP port, and TCP port for online checking'
         }),
         ('Status', {
             'fields': ('is_active', 'last_wol_sent')

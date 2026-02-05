@@ -38,6 +38,24 @@ class Device(models.Model):
         help_text='IP address of the device (e.g., 192.168.1.100)'
     )
     
+    broadcast_address = models.CharField(
+        max_length=15,
+        default='255.255.255.255',
+        validators=[ip_validator],
+        help_text='Broadcast address for WoL packet (e.g., 192.168.1.255 or 255.255.255.255)'
+    )
+    
+    port = models.IntegerField(
+        default=9,
+        help_text='UDP port for WoL magic packet (typically 7 or 9)'
+    )
+    
+    tcp_check_port = models.IntegerField(
+        null=True,
+        blank=True,
+        help_text='TCP port to check if device came online (e.g., 22 for SSH, 3389 for RDP, 445 for SMB)'
+    )
+    
     description = models.TextField(
         blank=True,
         null=True,
