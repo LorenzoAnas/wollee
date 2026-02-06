@@ -30,12 +30,20 @@
 
 # 1. Update your config.yml file (usually located at ~/.cloudflared/config.yml) with the entries above
 
-# 2. Generate a strong Django secret key:
+# 2. Configure .env file in project root:
+#    - Set REACT_APP_API_URL=https://wollee-api.dockforge.xyz
+#    - Set CORS_ALLOWED_ORIGINS to include https://wollee.dockforge.xyz
+#    - Add Cloudflare domains to DJANGO_ALLOWED_HOSTS
+#    
+#    All configuration is centralized in /home/ububelo1/wollee/.env
+#    Frontend configuration is passed via docker-compose environment variables
+
+# 3. Generate a strong Django secret key:
 #    python3 -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 #    
 #    Then update DJANGO_SECRET_KEY in /home/ububelo1/wollee/.env
 
-# 3. Update PostgreSQL password in /home/ububelo1/wollee/.env:
+# 4. Update PostgreSQL password in /home/ububelo1/wollee/.env:
 #    POSTGRES_PASSWORD=<strong_random_password>
 
 # 4. Restart Cloudflare tunnel:

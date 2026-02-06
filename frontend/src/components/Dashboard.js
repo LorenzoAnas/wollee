@@ -66,7 +66,10 @@ const Dashboard = () => {
     <div className="dashboard">
       <nav className="navbar">
         <div className="navbar-content">
-          <h1>⚡ Wollee</h1>
+          <div className="navbar-brand">
+            <img src="/logo_wollee.png" alt="Wollee" className="navbar-logo" />
+            <h1>Wollee</h1>
+          </div>
           <div className="user-info">
             <span>Welcome, {user?.username || 'User'}</span>
             <button onClick={handleLogout} className="btn-logout">

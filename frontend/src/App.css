@@ -25,6 +25,13 @@
   max-width: 400px;
 }
 
+.login-logo {
+  display: block;
+  margin: 0 auto 20px;
+  max-width: 120px;
+  height: auto;
+}
+
 .login-box h2 {
   margin-bottom: 30px;
   color: #333;
@@ -109,9 +116,21 @@
   align-items: center;
 }
 
+.navbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.navbar-logo {
+  height: 40px;
+  width: auto;
+}
+
 .navbar h1 {
   color: #667eea;
   font-size: 24px;
+  margin: 0;
 }
 
 .user-info {

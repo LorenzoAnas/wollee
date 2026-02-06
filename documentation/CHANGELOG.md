@@ -34,10 +34,16 @@ All notable changes to the Wollee project will be documented in this file.
 **Backend API Access:**
 - https://wollee-api.dockforge.xyz → Django API (port 8888)
 
-**Configuration:**
-- Frontend `.env` with `REACT_APP_API_URL=https://wollee-api.dockforge.xyz`
-- Backend settings with environment-based `CORS_ALLOWED_ORIGINS`
+**Centralized Configuration:**
+- All environment variables in single root `.env` file
+- `REACT_APP_API_URL` set to Cloudflare backend URL for universal access
+- Frontend `.env.example` added as reference (actual config in root `.env`)
 - Support for both LAN and Cloudflare access simultaneously
+
+**Configuration:**
+- Backend settings with environment-based `CORS_ALLOWED_ORIGINS`
+- Frontend receives `REACT_APP_API_URL` from docker-compose environment
+- Single source of truth for all configuration values
 
 ### 📚 New Documentation
 
