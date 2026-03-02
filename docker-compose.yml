@@ -51,21 +51,14 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        - REACT_APP_API_URL=${REACT_APP_API_URL}
     container_name: wollee_frontend
     restart: unless-stopped
-    env_file:
-      - .env
-    environment:
-      - REACT_APP_API_URL=${REACT_APP_API_URL}
     ports:
-      - "${FRONTEND_PORT}:3000"
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
+      - "${FRONTEND_PORT}:80"
     depends_on:
       - backend
-    stdin_open: true
-    tty: true
 
 volumes:
   postgres_data:
