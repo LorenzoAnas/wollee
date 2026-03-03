@@ -196,14 +196,45 @@ Cloudflare Tunnel provides secure external access without opening firewall ports
    docker restart cloudflared  # if running in Docker
    ```
 
-### Option 2: Direct Port Forwarding
+### Option 2: VPN Access
 
-Less secure than Cloudflare Tunnel, but simpler. Requires SSL certificate setup.
+A secure alternative that doesn't require exposing services to the internet:
 
+1. **Setup a VPN server** on your network:
+   - WireGuard (recommended for simplicity)
+   - Tailscale (easiest, zero-config)
+   - OpenVPN (traditional option)
+
+2. **Connect via VPN** to access Wollee as if on local network
+
+3. **No configuration changes needed** - Wollee works as local network access
+
+### Option 3: Direct Port Forwarding
+
+**WARNING: Not recommended unless you are experienced with network security.**
+
+Exposing services directly to the internet without proper security measures can lead to:
+- Unauthorized access attempts
+- DDoS attacks
+- Security vulnerabilities
+
+If you must use port forwarding:
+
+1. **Use HTTPS only** - Setup SSL certificates (Let's Encrypt recommended)
+2. **Configure firewall rules** - Restrict access to specific IPs if possible
+3. **Use strong passwords** - Enable fail2ban or similar
+4. **Setup reverse proxy** - nginx or Caddy with security headers
+5. **Regular updates** - Keep all components updated
+6. **Monitor logs** - Watch for suspicious activity
+
+Configuration steps:
 1. Configure your router to forward ports 80 and 443 to your server
-2. Setup SSL certificates (Let's Encrypt recommended)
-3. Configure reverse proxy (nginx or Caddy recommended)
+2. Setup SSL certificates
+3. Configure reverse proxy (nginx or Caddy)
 4. Update `DJANGO_ALLOWED_HOSTS` and `CORS_ALLOWED_ORIGINS` with your domain
+5. Set up rate limiting and security middleware
+
+**Recommended: Use Cloudflare Tunnel or VPN instead** - They provide better security without opening ports.
 
 ## Monitoring and Maintenance
 
