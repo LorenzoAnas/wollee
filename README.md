@@ -2,6 +2,9 @@
 
 A self-hosted web application that allows you to remotely power on computers and devices on your local network using Wake-on-LAN technology.
 
+<img width="445" height="691" alt="image" src="https://github.com/user-attachments/assets/52aa7045-2f67-4dc6-a996-02742a71fcb3" />
+
+
 ## What is Wollee?
 
 Wollee provides a simple web interface to manage and remotely wake up devices on your network. Instead of physically pressing the power button or using command-line tools, you can wake your computers from any web browser.
