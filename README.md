@@ -1,120 +1,105 @@
-# Wollee - Wake on LAN Web Application 🚀
+# Wollee - Wake on LAN Web Application
 
-**🎉 FULLY FUNCTIONAL - REAL DEVICES WAKE UP SUCCESSFULLY! 🎉**
+A self-hosted web application that allows you to remotely power on computers and devices on your local network using Wake-on-LAN technology.
 
-A Docker-based web application to manage and control devices on your network using Wake-on-LAN. **TESTED AND VERIFIED** with real physical devices!
+## What is Wollee?
 
-## Quick Start
+Wollee provides a simple web interface to manage and remotely wake up devices on your network. Instead of physically pressing the power button or using command-line tools, you can wake your computers from any web browser.
 
-```bash
-# 1. Configure environment
-cp .env.example .env
-# Edit .env and set your HOST_IP to your server's LAN IP
+**In simple terms**: This is like a remote power button for your computers. Most modern computers support this feature (called Wake-on-LAN), and you'll need a small always-on device like a Raspberry Pi to run the application.
 
-# 2. Start the application
-docker-compose up --build
+**External Access**: While designed for local network use, you can access Wollee from outside your home using:
+- **Cloudflare Tunnel** (recommended) - Secure, no port forwarding needed
+- **VPN** (e.g., WireGuard, Tailscale) - Connect to your home network remotely
+- **Avoid directly opening router ports** unless you are experienced with network security and understand the risks
 
-# 3. Access the application
-# Frontend: http://localhost:3333 or http://YOUR_IP:3333
-# Backend API: http://localhost:8888 or http://YOUR_IP:8888
-# Admin: http://localhost:8888/admin
-# Default credentials: admin / prova123
-```
+## Why is this useful?
 
-## ⚠️ CRITICAL: Wake-on-LAN Requires Host Networking
-
-The backend service **MUST** use `network_mode: "host"` in docker-compose.yml (already configured). This is **REQUIRED** for Wake-on-LAN broadcast packets to reach your LAN devices. Without this, WoL will not work.
-
-See [documentation/README.md](documentation/README.md) for detailed explanation.
-
-## Documentation 📚
-
-📚 **Full documentation is available in the [documentation](documentation/) folder:**
-
-- **[README.md](documentation/README.md)** - Comprehensive usage guide with WoL configuration
-- **[v0.1-v0.2-complete.md](documentation/v0.1-v0.2-complete.md)** - Complete implementation details (v0.1-v0.5)
-- **[CHANGELOG.md](documentation/CHANGELOG.md)** - Version history and changes
-- **[Architecture](documentation/architecture.md)** - System architecture details
-- **[Versioning Plan](documentation/versioning_initial_idea.md)** - Development roadmap
-
-## Current Status 🎯
-
-**Version**: v0.5 Complete ✅  
-**Status**: FULLY FUNCTIONAL - **REAL DEVICES WAKE UP!** 🚀  
-**Containers**: All running with host networking for backend ✅
-
-### Implemented Features ✅
-- ✅ Docker infrastructure with PostgreSQL
-- ✅ Django REST API with JWT authentication  
-- ✅ React frontend with login and device management
-- ✅ Wake-on-LAN backend with custom magic packet sender
-- ✅ Wake-on-LAN frontend with real-time feedback
-- ✅ Device CRUD operations (Create, Read, Update, Delete)
-- ✅ Network configuration (broadcast address, port, TCP check)
-- ✅ Responsive design for desktop/tablet/mobile
-- ✅ Django admin interface for device and user management
-- ✅ **VERIFIED**: Physical devices wake up via web interface!
-
-### Service URLs 🌐
-- Frontend: http://localhost:3333 or http://YOUR_IP:3333
-- Backend API: http://localhost:8888 or http://YOUR_IP:8888  
-- Admin Panel: http://localhost:8888/admin
-
-**Note**: Custom ports (3333, 8888, 5435) configured to avoid conflicts. Backend uses host networking for WoL functionality.
-
-### Coming Next (v0.6+)
-- ⏳ v0.6: Testing & Quality Assurance
-- 📋 v0.7: Admin interface customization  
-- 📋 v0.8: Security hardening for production
-- 📋 v0.9: Cloudflare Tunnel for external access
-- 📋 v1.0: Production release with monitoring
-
-## Features Highlight 🌟
-
-**Wake-on-LAN**:
-- Send magic packets to wake devices on your network
-- Configure broadcast address per device (e.g., 192.168.1.255)
-- Configurable UDP port (typically 7 or 9)
-- Optional TCP port checking to verify device came online
-- **WORKS WITH REAL DEVICES** - tested and verified!
-
-**Device Management**:
-- Add, edit, delete devices via web interface
-- Store MAC address, IP, broadcast address, ports
-- Active/Inactive status filtering
-- Real-time success/error feedback
-- Mobile-responsive design
-
-**Security**:
-- JWT-based authentication
-- Admin-only user management via Django admin
-- Protected API endpoints
-- CORS configuration for LAN access
-
-## Troubleshooting 🔧
-
-**WoL not working?**
-1. Verify `docker-compose.yml` has `network_mode: "host"` for backend (already configured)
-2. Use network-specific broadcast address (e.g., 192.168.1.255)
-3. Enable WoL in device BIOS/UEFI and network adapter settings
-4. Use wired Ethernet connection (WiFi often doesn't support WoL)
-
-See [documentation/README.md](documentation/README.md) for comprehensive troubleshooting guide.
-
----
-
-**Version**: v0.5 Complete ✅ | **Last Updated**: February 5, 2026 | **Status**: FULLY FUNCTIONAL 🚀
-- Device management UI
+- **Energy Savings**: Keep computers powered off when not in use, wake them only when needed
+- **Convenience**: Power on your desktop from your phone or laptop without walking to it
+- **Remote Access**: Wake up your home computer before connecting via remote desktop
+- **Home Lab Management**: Easily manage multiple servers or computers from one interface
+- **Automation Ready**: API-based design allows integration with other tools and scripts
 
 ## Requirements
 
-- Docker 20.10+
-- Docker Compose 2.0+
+### Hardware
+- **Always-on server**: A device that runs 24/7 to host the application, such as:
+  - Raspberry Pi (3B+ or newer recommended)
+  - Intel NUC or similar mini PC
+  - Any Linux/Windows/Mac machine that can run Docker
+  - Existing home server or NAS with Docker support
+  - **Minimum**: 512MB RAM, 1GB storage, wired network connection
 
-## Support
+- **Target devices**: Computers you want to wake must:
+  - Have Wake-on-LAN enabled in BIOS/UEFI
+  - Be connected via Ethernet (wireless Wake-on-LAN is unreliable)
+  - Be on the same local network as the server
 
-See [documentation/README.md](documentation/README.md) for detailed setup instructions, troubleshooting, and API documentation.
+### Software
+- Docker 20.10 or newer
+- Docker Compose 2.0 or newer
 
----
+## Quick Start
 
-**⚠️ Security Note**: This version uses default credentials. Change the admin password immediately after first login!
+1. **Configure Django settings**
+   ```bash
+   cd backend/wollee_project
+   cp settings_example.py settings.py
+   cd ../..
+   ```
+
+2. **Configure environment**
+   ```bash
+   cp .env.example .env
+   nano .env  # Edit and set your HOST_IP to your server's LAN IP address
+   ```
+
+3. **Start the application**
+   ```bash
+   docker-compose up -d
+   ```
+
+4. **Create admin user**
+   ```bash
+   docker-compose exec backend python manage.py createsuperuser
+   ```
+
+5. **Access the application**
+   - Web Interface: `http://YOUR_SERVER_IP:3000`
+   - Admin Panel: `http://YOUR_SERVER_IP:8000/admin`
+
+## Known Issues
+
+- **Live status checking**: The device online/offline status check is currently being implemented
+- **Frontend input fields**: Minor UI glitches may occur when entering data for new devices (data saves correctly despite visual issues)
+
+## Documentation
+
+Complete documentation available in the [documentation](documentation/) folder:
+
+- **[USER_GUIDE.md](documentation/USER_GUIDE.md)** - Installation, configuration, and usage guide
+- **[DEPLOYMENT.md](documentation/DEPLOYMENT.md)** - Production deployment and external access setup
+- **[ARCHITECTURE.md](documentation/ARCHITECTURE.md)** - Technical architecture details
+- **[CHANGELOG.md](documentation/CHANGELOG.md)** - Version history
+
+## Features
+
+- **Device Management**: Add, edit, and organize network devices
+- **Wake-on-LAN**: Send magic packets to power on devices
+- **User Authentication**: Secure JWT-based login system
+- **Responsive Design**: Works on desktop, tablet, and mobile browsers
+- **REST API**: Programmatic access for automation
+- **Docker-based**: Easy deployment and updates
+
+## Security Note
+
+After first setup, immediately create a secure admin account using the `createsuperuser` command shown above. Choose a strong password and keep your installation updated.
+
+## License
+
+This project is open source. See LICENSE file for details.
+
+## Important Technical Note
+
+This application requires `network_mode: host` for the backend container (already configured in docker-compose.yml). This is essential for Wake-on-LAN broadcast packets to reach devices on your network. Standard Docker networking would block these packets.

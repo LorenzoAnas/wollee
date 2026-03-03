@@ -1,150 +1,216 @@
-# Production Deployment Checklist
+# Production Deployment Guide
+
+This guide covers deploying Wollee to a production environment with security hardening and optional external access configuration.
 
 ## Pre-Deployment Security
 
 ### 1. Generate Strong Django Secret Key
+
 ```bash
 python3 -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 ```
+
 Update `.env`:
-```
+```bash
 DJANGO_SECRET_KEY=<generated-key-here>
 ```
 
 ### 2. Update Database Password
-Update `.env`:
-```
+
+Choose a strong, random password and update `.env`:
+```bash
 POSTGRES_PASSWORD=<strong-random-password>
 ```
 
-### 3. Verify Configuration
-Check `.env` file has:
-- [x] `DJANGO_DEBUG=False`
-- [x] Cloudflare domains in `DJANGO_ALLOWED_HOSTS`
-- [x] Cloudflare URLs in `CORS_ALLOWED_ORIGINS`
-- [x] Strong `DJANGO_SECRET_KEY`
-- [x] Strong `POSTGRES_PASSWORD`
+### 3. Configure Production Settings
 
-## Cloudflare Tunnel Configuration
-
-### Update Your config.yml
-
-Add these entries to `/home/ububelo1/.cloudflared/config.yml`:
-
-```yaml
-ingress:
-  # ... your existing entries ...
-  
-  # wollee Frontend
-  - hostname: wollee.dockforge.xyz
-    service: http://127.0.0.1:3333
-  
-  # wollee Backend API
-  - hostname: wollee-api.dockforge.xyz
-    service: http://127.0.0.1:8888
-  
-  - service: http_status:404
-```
-
-### Restart Cloudflare Tunnel
+Edit `.env` file:
 ```bash
-# If running as systemd service:
-sudo systemctl restart cloudflared
+# Disable debug mode
+DJANGO_DEBUG=False
 
-# If running in Docker:
-docker restart cloudflared
+# Set allowed hosts (add your domain if using external access)
+DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,backend,YOUR_SERVER_IP
 
-# Verify tunnel status:
-cloudflared tunnel info my-home-server
+# Configure CORS (add your frontend URL)
+CORS_ALLOWED_ORIGINS=http://YOUR_SERVER_IP:3000
+
+# Set your server's LAN IP
+HOST_IP=YOUR_SERVER_IP
 ```
+
+### 4. Copy and Configure Django Settings
+
+```bash
+cd backend/wollee_project
+cp settings_example.py settings.py
+```
+
+Edit `settings.py` and add any custom domains to `CSRF_TRUSTED_ORIGINS` if using external access.
+
+### 5. Configuration Checklist
+
+Verify `.env` file has:
+- [ ] `DJANGO_DEBUG=False`
+- [ ] Strong `DJANGO_SECRET_KEY` (generated, not default)
+- [ ] Strong `POSTGRES_PASSWORD` (not default)
+- [ ] Correct `HOST_IP` for your network
+- [ ] All domains in `DJANGO_ALLOWED_HOSTS`
+- [ ] Frontend URLs in `CORS_ALLOWED_ORIGINS`
 
 ## Application Deployment
 
-### 1. Stop Running Containers
+### 1. Clone or Update Repository
+
 ```bash
-cd /home/ububelo1/wollee
-docker-compose down
+# Clone (first time)
+git clone <repository-url>
+cd wollee
+
+# Or pull updates (existing installation)
+git pull
 ```
 
-### 2. Rebuild and Start
-```bash
-# Pull latest changes (if from git)
-git pull
+### 2. Build and Start Containers
 
-# Rebuild containers
+```bash
+# Build containers
 docker-compose build
 
 # Start in detached mode
 docker-compose up -d
 ```
 
-### 3. Create Superuser (IMPORTANT - First Time Setup)
-```bash
-# Create a secure superuser account
-docker-compose exec backend python manage.py createsuperuser
+### 3. Create Admin User
 
-# Follow the prompts to set:
-# - Username: (choose a secure username, NOT 'admin')
-# - Email: your-email@example.com
-# - Password: (choose a strong password)
+This must be done after first deployment:
+
+```bash
+docker-compose exec backend python manage.py createsuperuser
 ```
 
-**Security Note:** Never use default credentials like `admin/admin123`. Choose a unique username and strong password.
+Follow the prompts:
+- Username: Choose a secure username (NOT 'admin')
+- Email: Your email address
+- Password: Choose a strong password
+
+**Security Note:** Never use obvious usernames like 'admin' or weak passwords.
 
 ### 4. Verify Services
+
 ```bash
 # Check all containers are running
 docker-compose ps
 
-# Check logs
+# Check logs for errors
 docker-compose logs -f backend
 docker-compose logs -f frontend
+docker-compose logs -f db
 ```
 
 ### 5. Test Database Connection
+
 ```bash
 docker-compose exec backend python manage.py showmigrations
 ```
 
+Should show all migrations applied with [X].
+
 ## Post-Deployment Testing
 
-### 1. Local Access Test
-```bash
-# Frontend
-curl -I http://192.168.1.106:3333
+### Local Access Test
 
-# Backend API
-curl http://192.168.1.106:8888/api/auth/verify
+```bash
+# Frontend (should return 200)
+curl -I http://YOUR_SERVER_IP:3000
+
+# Backend API (should return 401 Unauthorized - correct, needs auth)
+curl http://YOUR_SERVER_IP:8000/api/auth/verify/
 ```
 
-### 2. Cloudflare Access Test
-```bash
-# Frontend
-curl -I https://wollee.dockforge.xyz
+### Browser Testing
 
-# Backend API
-curl https://wollee-api.dockforge.xyz/api/auth/verify
-```
-
-### 3. Browser Testing
-1. Open https://wollee.dockforge.xyz
+1. Open `http://YOUR_SERVER_IP:3000` in browser
 2. Login with admin credentials
-3. Test device list loads
-4. Test Wake-on-LAN button
-5. Check browser console for errors
-6. Verify CORS is working (no CORS errors)
+3. Verify device list loads
+4. Add a test device
+5. Test Wake-on-LAN functionality
+6. Check browser console for errors
 
-### 4. Network Testing
-From external network (mobile data):
-1. Access https://wollee.dockforge.xyz
-2. Login successfully
-3. Verify all features work
+## Optional: External Access Setup
 
-## Monitoring
+This section is optional and only needed if you want to access Wollee from outside your local network.
 
-### Check Logs
+### Option 1: Cloudflare Tunnel
+
+Cloudflare Tunnel provides secure external access without opening firewall ports.
+
+1. **Install Cloudflare Tunnel:**
+   Follow [Cloudflare's tunnel documentation](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/install-and-setup/tunnel-guide/)
+
+2. **Configure Tunnel:**
+   Add to your Cloudflare config file (typically `~/.cloudflared/config.yml`):
+
+   ```yaml
+   ingress:
+     # Wollee Frontend
+     - hostname: wollee.your-domain.com
+       service: http://127.0.0.1:3000
+     
+     # Wollee Backend API
+     - hostname: wollee-api.your-domain.com
+       service: http://127.0.0.1:8000
+     
+     # Catch-all rule (required)
+     - service: http_status:404
+   ```
+
+3. **Update Wollee Configuration:**
+   Edit `.env`:
+   ```bash
+   DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,backend,YOUR_SERVER_IP,wollee.your-domain.com,wollee-api.your-domain.com
+   CORS_ALLOWED_ORIGINS=http://YOUR_SERVER_IP:3000,https://wollee.your-domain.com
+   REACT_APP_API_URL=https://wollee-api.your-domain.com
+   ```
+
+   Edit `backend/wollee_project/settings.py` and add your domains to `CSRF_TRUSTED_ORIGINS`:
+   ```python
+   CSRF_TRUSTED_ORIGINS = [
+       'http://localhost:3000',
+       'http://127.0.0.1:3000',
+       f"http://localhost:{os.getenv('FRONTEND_PORT', '3000')}",
+       f"http://127.0.0.1:{os.getenv('FRONTEND_PORT', '3000')}",
+       'https://wollee.your-domain.com',
+       'https://wollee-api.your-domain.com',
+   ]
+   ```
+
+4. **Restart Services:**
+   ```bash
+   docker-compose down
+   docker-compose up -d
+   
+   # Restart Cloudflare tunnel
+   sudo systemctl restart cloudflared  # if using systemd
+   # or
+   docker restart cloudflared  # if running in Docker
+   ```
+
+### Option 2: Direct Port Forwarding
+
+Less secure than Cloudflare Tunnel, but simpler. Requires SSL certificate setup.
+
+1. Configure your router to forward ports 80 and 443 to your server
+2. Setup SSL certificates (Let's Encrypt recommended)
+3. Configure reverse proxy (nginx or Caddy recommended)
+4. Update `DJANGO_ALLOWED_HOSTS` and `CORS_ALLOWED_ORIGINS` with your domain
+
+## Monitoring and Maintenance
+
+### Check Application Logs
+
 ```bash
-# Real-time logs
+# Real-time logs (all services)
 docker-compose logs -f
 
 # Last 100 lines
@@ -154,88 +220,157 @@ docker-compose logs --tail=100
 docker-compose logs -f backend
 ```
 
-### Container Health
+### Monitor Container Health
+
 ```bash
-# Check resource usage
+# Resource usage
 docker stats
 
-# Check restart count
+# Container status
 docker-compose ps
 ```
 
-## Rollback Plan
+### Database Backups
 
-If something goes wrong:
+Create regular backups of your database:
 
 ```bash
-# Stop containers
+# Create backup
+docker-compose exec db pg_dump -U wollee_user wollee_db > backup_$(date +%Y%m%d).sql
+
+# Restore from backup
+cat backup_YYYYMMDD.sql | docker-compose exec -T db psql -U wollee_user wollee_db
+```
+
+### Update Application
+
+```bash
+# Pull latest changes
+git pull
+
+# Rebuild and restart
 docker-compose down
-
-# Restore .env backup
-cp .env.backup .env
-
-# Restart with previous configuration
+docker-compose build
 docker-compose up -d
+
+# Run any new migrations
+docker-compose exec backend python manage.py migrate
 ```
 
 ## Troubleshooting
 
-### CORS Errors
-- Verify `CORS_ALLOWED_ORIGINS` in `.env` includes `https://wollee.dockforge.xyz`
-- Check backend logs: `docker-compose logs backend | grep CORS`
-- Verify Cloudflare tunnel is routing correctly
+### CORS Errors in Browser
 
-### 502 Bad Gateway
-- Check backend is running: `docker-compose ps backend`
-- Check backend logs: `docker-compose logs backend`
-- Verify port 8888 is accessible: `curl http://127.0.0.1:8888`
+- Verify `CORS_ALLOWED_ORIGINS` in `.env` includes your frontend URL
+- Check frontend is using correct API URL (`REACT_APP_API_URL`)
+- View backend logs: `docker-compose logs backend | grep CORS`
+- Restart containers after changes: `docker-compose restart`
 
-### Authentication Errors
-- Verify `DJANGO_ALLOWED_HOSTS` includes Cloudflare domains
-- Check JWT tokens are being sent in requests (browser dev tools)
-- Verify SECRET_KEY hasn't changed (would invalidate all tokens)
+### Cannot Login or 401 Errors
+
+- Verify superuser was created: `docker-compose exec backend python manage.py shell -c "from django.contrib.auth.models import User; print(User.objects.filter(is_superuser=True))"`
+- Check `DJANGO_ALLOWED_HOSTS` includes the domain you're accessing from
+- Verify `DJANGO_SECRET_KEY` hasn't changed (invalidates all tokens)
+- Clear browser cache and try again
 
 ### Wake-on-LAN Not Working
-- Backend MUST use `network_mode: host` (already configured)
-- Verify device is on same LAN as server
-- Check device has Wake-on-LAN enabled in BIOS
-- Test broadcast address is correct for your network
 
-## Security Recommendations
+- Backend MUST use `network_mode: host` in docker-compose.yml (already configured)
+- Verify target device has WoL enabled in BIOS
+- Check broadcast address matches your network
+- Ensure device is connected via Ethernet (not WiFi)
+- See USER_GUIDE.md troubleshooting section
 
-1. **Cloudflare Access Policies** (Optional)
-   - Add Cloudflare Access to require authentication
-   - Limit access by country/IP
-   - Enable bot protection
+### Database Connection Errors
 
-2. **Rate Limiting**
-   - Consider adding Cloudflare rate limiting rules
-   - Protect authentication endpoints
+```bash
+# Check database is running
+docker-compose ps db
 
-3. **Regular Updates**
+# Check database logs
+docker-compose logs db
+
+# Restart database
+docker-compose restart db
+```
+
+### Port Already in Use
+
+Edit `.env` and change conflicting ports:
+```bash
+BACKEND_PORT=8001
+FRONTEND_PORT=3001
+POSTGRES_PORT=5433
+```
+
+Then restart:
+```bash
+docker-compose down
+docker-compose up -d
+```
+
+## Security Best Practices
+
+### Regular Maintenance
+
+1. **Update containers monthly:**
    ```bash
-   # Update containers monthly
    docker-compose pull
    docker-compose down
    docker-compose up -d
    ```
 
-4. **Database Backups**
+2. **Monitor logs for suspicious activity:**
    ```bash
-   # Backup database
-   docker-compose exec db pg_dump -U wollee_user wollee_db > backup_$(date +%Y%m%d).sql
-   
-   # Restore database
-   cat backup_YYYYMMDD.sql | docker-compose exec -T db psql -U wollee_user wollee_db
+   docker-compose logs backend | grep -i "error\|fail\|403\|401"
    ```
 
-## Success Criteria
+3. **Backup database weekly:**
+   ```bash
+   docker-compose exec db pg_dump -U wollee_user wollee_db > backup_$(date +%Y%m%d).sql
+   ```
 
-- [ ] Application accessible via https://wollee.dockforge.xyz
-- [ ] Login works from external network
+### Additional Security
+
+- Enable HTTPS/SSL for production (required for external access)
+- Use strong, unique passwords for all accounts
+- Limit user access - only create accounts for users who need them
+- Consider adding Cloudflare Access policies if using Cloudflare Tunnel
+- Keep Docker and system packages updated
+- Monitor failed login attempts
+
+## Rollback Procedure
+
+If deployment fails or issues occur:
+
+```bash
+# Stop containers
+docker-compose down
+
+# Restore previous .env if you made backup
+cp .env.backup .env
+
+# Restore previous code version (if using git)
+git checkout <previous-commit>
+
+# Restore database backup if needed
+cat backup_YYYYMMDD.sql | docker-compose exec -T db psql -U wollee_user wollee_db
+
+# Start with previous configuration
+docker-compose up -d
+```
+
+## Deployment Success Checklist
+
+Production deployment is successful when:
+
+- [ ] Application accessible at configured URL
+- [ ] Login works with admin credentials
 - [ ] Device list displays correctly
 - [ ] Wake-on-LAN successfully wakes devices
-- [ ] No CORS errors in browser console
+- [ ] No errors in browser console
 - [ ] No errors in docker-compose logs
-- [ ] All containers running healthy
-- [ ] DEBUG=False confirmed (no Django error pages with stack traces)
+- [ ] All containers running and healthy
+- [ ] DEBUG=False confirmed (no Django debug pages on errors)
+- [ ] Database backups configured
+- [ ] External access working (if configured)
