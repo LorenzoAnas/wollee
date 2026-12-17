@@ -4,8 +4,23 @@ All notable changes to the Wollee project.
 
 ## [Unreleased]
 
+### Added
+- Live online/offline status for every device, refreshed every 30 seconds while the dashboard is open
+- After pressing Wake, the card waits (up to 3 minutes) and reports when the device is actually online, or why not
+- Status probes: TCP connect to the check port, ARP (works even when a firewall blocks ping), ping as fallback
+- Detection of devices whose IP changed (found by MAC in the ARP cache), with a "Use this IP" button
+- "Last seen online" timestamp per device
+- API: `GET /api/devices/{id}/status/` and `GET /api/devices/status/`
+- Backend test suite for status checks (`python manage.py test devices`)
+
+### Changed
+- The wake endpoint no longer blocks for 2 seconds; the frontend polls status instead
+- Backend image now includes `ping` and `arping`
+
+### Fixed
+- Clearing the TCP Check Port field no longer fails with "A valid integer is required"
+
 ### Known Issues
-- Live device status checking is being implemented
 - Minor UI glitches in frontend input fields when entering new device data (data saves correctly)
 
 ## [v0.9] - Production Security & External Access

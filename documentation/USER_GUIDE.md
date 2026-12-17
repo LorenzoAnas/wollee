@@ -106,9 +106,32 @@ Where `YOUR_SERVER_IP` is the IP address you set in `HOST_IP`.
 1. Find the device in your device list
 2. Click the "Wake" button
 3. The system sends a Wake-on-LAN magic packet
-4. Wait 30-60 seconds for the device to power on
+4. The card shows "Waiting for it to come online…" with a timer, and tells you when the device is up
+   (or, after 3 minutes, what probably went wrong)
 
-**Note**: Live status checking is currently being implemented. The interface may show status as unknown even if the wake was successful.
+### Device Status
+
+Each card shows a status badge, refreshed every 30 seconds while the page is open
+(or immediately with the ↻ button):
+
+- **Online**: the device answered. Hover the badge to see how (TCP, ARP or ping) and the latency.
+- **Offline**: nothing answered at its IP.
+- **Disabled**: the device is marked inactive.
+
+How it is checked, in order:
+
+1. **TCP Check Port** (if set): the strongest signal, meaning the OS has booted.
+2. **ARP**: every powered-on machine on your LAN answers ARP, even if its firewall blocks ping
+   (Windows does by default). The reply's MAC address must match the device.
+3. **Ping**: used for devices on another subnet.
+
+If a device has a TCP Check Port but only answers ARP, the card says so: it may still be booting,
+the port may be firewalled, or its network card may answer ARP while the PC sleeps.
+When waking, Wollee waits for the TCP port before reporting the device as fully online.
+
+**IP changed?** If the device doesn't answer at its configured IP but its MAC address is
+found elsewhere on the network, the card shows "Found at <new IP>" with a **Use this IP**
+button. To stop this from recurring, set a DHCP reservation for the device in your router.
 
 ### Managing Users
 
@@ -167,11 +190,15 @@ The global broadcast `255.255.255.255` may work but is less reliable.
 Most devices use port `9`. If that doesn't work, try port `7`.
 
 **TCP Check Port:**
-Optional port to verify device is online after waking:
+Optional port used to confirm the device has fully booted. Pick a port that is actually open
+on the device (Remote Desktop must be enabled for `3389` to answer):
 - `22` - SSH (Linux/Mac/servers)
+- `135` - Windows RPC (open on most Windows PCs on a private network)
 - `445` - SMB file sharing (Windows)
 - `3389` - Remote Desktop (Windows)
 - `80` - HTTP web server
+
+Without a check port, the device is checked with ARP and ping only.
 
 ### Docker Networking Requirement
 
@@ -247,6 +274,27 @@ PATCH /api/devices/{id}/  (partial update)
 ```bash
 DELETE /api/devices/{id}/
 ```
+
+**Check Device Status:**
+```bash
+GET /api/devices/{id}/status/
+GET /api/devices/status/          # all devices (supports ?active=true)
+```
+
+Response:
+```json
+{
+  "id": 1,
+  "online": true,
+  "method": "tcp",
+  "latency_ms": 1.1,
+  "detected_ip": null,
+  "checked_at": "2026-12-17T14:56:02Z",
+  "last_seen_online": "2026-12-17T14:56:02Z"
+}
+```
+`method` is `tcp`, `arp` or `icmp`. `detected_ip` is set when the device answered at an IP
+other than its configured one. `online` is `null` only if no probe could run.
 
 **Wake Device:**
 ```bash
@@ -338,7 +386,6 @@ docker-compose logs -f db
 
 ## Known Issues
 
-- **Live device status**: Online/offline status checking is currently being implemented
 - **Frontend textbox glitches**: Minor visual issues when entering new device data (data saves correctly)
 
 ## Support

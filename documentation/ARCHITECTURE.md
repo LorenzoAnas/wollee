@@ -229,8 +229,21 @@ def send_wake_on_lan(self):
 - Target device must have WoL enabled in BIOS
 - Target device must be on wired Ethernet
 
-### Optional TCP Check
-After sending WoL packet, can attempt TCP connection to `tcp_check_port` to verify device came online. This is optional and may need 30-60 seconds for device to boot.
+### Status Checks
+Implemented in `backend/devices/status.py`, exposed at `GET /api/devices/{id}/status/` and
+`GET /api/devices/status/` (devices probed concurrently). Probe order per device:
+
+1. **TCP** connect to `tcp_check_port`. A completed handshake or a refusal (RST) both mean the host is up.
+2. **ARP** via `arping`. This can't be blocked by host firewalls, and the reply MAC is compared with the device MAC.
+   It needs host networking (already required for WoL).
+3. **ICMP** ping, for targets off the local subnet or when `arping` is unavailable.
+
+If the configured IP doesn't answer, `/proc/net/arp` is searched for the device's MAC. A match that
+answers is reported with `detected_ip` (DHCP drift). An online result updates `last_seen_online`.
+
+The wake endpoint returns immediately. The frontend polls the status endpoint every 5 s for up to
+3 minutes, and treats the device as "ready" only once its TCP check port answers (if one is set),
+because some NICs answer ARP while the PC is asleep.
 
 ## Docker Configuration
 

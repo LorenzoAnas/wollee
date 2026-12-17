@@ -86,12 +86,17 @@ const DeviceForm = ({ device, onClose, onSuccess }) => {
     setIsSubmitting(true);
 
     try {
+      const payload = {
+        ...formData,
+        port: parseInt(formData.port, 10) || 9,
+        tcp_check_port: formData.tcp_check_port === '' ? null : parseInt(formData.tcp_check_port, 10),
+      };
       if (device) {
         // Update existing device
-        await deviceAPI.updateDevice(device.id, formData);
+        await deviceAPI.updateDevice(device.id, payload);
       } else {
         // Create new device
-        await deviceAPI.createDevice(formData);
+        await deviceAPI.createDevice(payload);
       }
 
       if (onSuccess) {
@@ -113,7 +118,7 @@ const DeviceForm = ({ device, onClose, onSuccess }) => {
   };
 
   const handleOverlayClick = (e) => {
-    if (e.target.className === 'modal-overlay') {
+    if (e.target === e.currentTarget) {
       onClose();
     }
   };
@@ -224,7 +229,10 @@ const DeviceForm = ({ device, onClose, onSuccess }) => {
                 className={errors.tcp_check_port ? 'error' : ''}
               />
               {errors.tcp_check_port && <span className="field-error">{errors.tcp_check_port}</span>}
-              <small className="field-help">Port to check if device is online (SSH: 22, RDP: 3389, SMB: 445)</small>
+              <small className="field-help">
+                Used to confirm the device has fully booted (SSH: 22, RDP: 3389, SMB: 445).
+                Without it, the device is checked with ARP/ping.
+              </small>
             </div>
           </div>
 

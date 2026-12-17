@@ -1,8 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { deviceAPI } from '../services/api';
 import DeviceCard from './DeviceCard';
 import DeviceForm from './DeviceForm';
+
+// How often the dashboard re-checks which devices are online (while the tab is visible)
+const STATUS_REFRESH_MS = 30000;
 
 const Dashboard = () => {
   const { user, logout } = useAuth();
@@ -12,10 +15,13 @@ const Dashboard = () => {
   const [showForm, setShowForm] = useState(false);
   const [editingDevice, setEditingDevice] = useState(null);
   const [filter, setFilter] = useState('all'); // 'all', 'active', 'inactive'
+  const [statuses, setStatuses] = useState({}); // device id -> latest status check
+  const [checkingAll, setCheckingAll] = useState(false);
+  const statusRequestInFlight = useRef(false);
 
-  const fetchDevices = useCallback(async () => {
+  const fetchDevices = useCallback(async ({ silent = false } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError(null);
       const params = filter !== 'all' ? { active: filter === 'active' } : {};
       const response = await deviceAPI.getDevices(params);
@@ -31,6 +37,45 @@ const Dashboard = () => {
   useEffect(() => {
     fetchDevices();
   }, [fetchDevices]);
+
+  const refreshStatuses = useCallback(async () => {
+    if (statusRequestInFlight.current) return;
+    statusRequestInFlight.current = true;
+    setCheckingAll(true);
+    try {
+      const response = await deviceAPI.getAllDeviceStatuses({ active: true });
+      setStatuses(prev => {
+        const next = { ...prev };
+        response.data.forEach(s => { next[s.id] = s; });
+        return next;
+      });
+    } catch (err) {
+      console.error('Error checking device status:', err);
+    } finally {
+      statusRequestInFlight.current = false;
+      setCheckingAll(false);
+    }
+  }, []);
+
+  // Check status on load and periodically, but only while the page is visible
+  useEffect(() => {
+    refreshStatuses();
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') refreshStatuses();
+    }, STATUS_REFRESH_MS);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refreshStatuses();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [refreshStatuses]);
+
+  const handleStatusChange = useCallback((deviceId, status) => {
+    setStatuses(prev => ({ ...prev, [deviceId]: status }));
+  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -53,7 +98,8 @@ const Dashboard = () => {
   };
 
   const handleFormSuccess = () => {
-    fetchDevices();
+    fetchDevices({ silent: true });
+    refreshStatuses();
   };
 
   const handleDeviceDelete = (deviceId) => {
@@ -61,6 +107,8 @@ const Dashboard = () => {
   };
 
   const filteredDevices = devices;
+  const activeDevices = devices.filter(d => d.is_active);
+  const onlineCount = activeDevices.filter(d => statuses[d.id]?.online).length;
 
   return (
     <div className="dashboard">
@@ -83,11 +131,28 @@ const Dashboard = () => {
         <div className="dashboard-header">
           <div>
             <h2>My Devices</h2>
-            <p className="subtitle">Manage your Wake-on-LAN devices</p>
+            <p className="subtitle">
+              Manage your Wake-on-LAN devices
+              {activeDevices.length > 0 && (
+                <span className="online-summary">
+                  {' · '}{onlineCount} of {activeDevices.length} online
+                </span>
+              )}
+            </p>
           </div>
-          <button className="btn-add-device" onClick={handleAddDevice}>
-            + Add Device
-          </button>
+          <div className="dashboard-actions">
+            <button
+              className="btn-secondary"
+              onClick={refreshStatuses}
+              disabled={checkingAll}
+              title="Check which devices are online"
+            >
+              {checkingAll ? 'Checking…' : '↻ Refresh status'}
+            </button>
+            <button className="btn-add-device" onClick={handleAddDevice}>
+              + Add Device
+            </button>
+          </div>
         </div>
 
         <div className="filter-bar">
@@ -121,7 +186,7 @@ const Dashboard = () => {
         {error && (
           <div className="error-message">
             {error}
-            <button onClick={fetchDevices} className="btn-retry">
+            <button onClick={() => fetchDevices()} className="btn-retry">
               Retry
             </button>
           </div>
@@ -144,13 +209,11 @@ const Dashboard = () => {
               <DeviceCard
                 key={device.id}
                 device={device}
-                onDeviceUpdate={(updatedDevice) => {
-                  if (updatedDevice) {
-                    handleEditDevice(updatedDevice);
-                  } else {
-                    fetchDevices();
-                  }
-                }}
+                status={statuses[device.id]}
+                checking={checkingAll}
+                onStatusChange={handleStatusChange}
+                onEdit={handleEditDevice}
+                onDeviceChanged={() => fetchDevices({ silent: true })}
                 onDeviceDelete={handleDeviceDelete}
               />
             ))}

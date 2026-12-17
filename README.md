@@ -74,7 +74,6 @@ Wollee provides a simple web interface to manage and remotely wake up devices on
 
 ## Known Issues
 
-- **Live status checking**: The device online/offline status check is currently being implemented
 - **Frontend input fields**: Minor UI glitches may occur when entering data for new devices (data saves correctly despite visual issues)
 
 ## Documentation
@@ -90,6 +89,8 @@ Complete documentation available in the [documentation](documentation/) folder:
 
 - **Device Management**: Add, edit, and organize network devices
 - **Wake-on-LAN**: Send magic packets to power on devices
+- **Live Status**: See which devices are online; after a wake, Wollee waits and tells you when the machine is actually up
+- **IP Change Detection**: Finds a device by its MAC address if DHCP gave it a new IP, and offers a one-click fix
 - **User Authentication**: Secure JWT-based login system
 - **Responsive Design**: Works on desktop, tablet, and mobile browsers
 - **REST API**: Programmatic access for automation

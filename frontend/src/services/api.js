@@ -112,6 +112,14 @@ export const deviceAPI = {
   // Send Wake-on-LAN packet
   wakeDevice: (id) =>
     api.post(`/api/devices/${id}/wake/`),
+
+  // Check whether a device is reachable right now
+  getDeviceStatus: (id) =>
+    api.get(`/api/devices/${id}/status/`),
+
+  // Check all devices at once (optional query: ?active=true/false)
+  getAllDeviceStatuses: (params = {}) =>
+    api.get('/api/devices/status/', { params }),
 };
 
 export default api;
