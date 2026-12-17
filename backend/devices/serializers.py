@@ -21,10 +21,11 @@ class DeviceSerializer(serializers.ModelSerializer):
             'description',
             'is_active',
             'last_wol_sent',
+            'last_seen_online',
             'created_at',
             'updated_at'
         ]
-        read_only_fields = ['id', 'last_wol_sent', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'last_wol_sent', 'last_seen_online', 'created_at', 'updated_at']
     
     def validate_mac_address(self, value):
         """
@@ -55,6 +56,29 @@ class DeviceSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(f"Invalid octet: {octet}")
         
         return value
+
+    def to_internal_value(self, data):
+        """
+        Treat an empty tcp_check_port (e.g. a cleared form field) as "not set"
+        instead of rejecting it as an invalid integer.
+        """
+        if hasattr(data, 'get') and data.get('tcp_check_port') == '':
+            data = data.copy()
+            data['tcp_check_port'] = None
+        return super().to_internal_value(data)
+
+
+class DeviceStatusSerializer(serializers.Serializer):
+    """
+    Serializer for a device reachability check.
+    """
+    id = serializers.IntegerField()
+    online = serializers.BooleanField(allow_null=True)
+    method = serializers.CharField(allow_null=True)
+    latency_ms = serializers.FloatField(allow_null=True)
+    detected_ip = serializers.CharField(allow_null=True)
+    checked_at = serializers.DateTimeField()
+    last_seen_online = serializers.DateTimeField(allow_null=True)
 
 
 class DeviceWakeSerializer(serializers.Serializer):

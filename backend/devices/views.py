@@ -7,7 +7,8 @@ import socket
 import logging
 
 from .models import Device
-from .serializers import DeviceSerializer, DeviceWakeSerializer
+from .serializers import DeviceSerializer, DeviceStatusSerializer, DeviceWakeSerializer
+from .status import check_device, check_devices
 
 logger = logging.getLogger(__name__)
 
@@ -55,30 +56,17 @@ def send_magic_packet(mac_address, broadcast_address='255.255.255.255', port=9):
         sock.close()
 
 
-def check_device_online(ip_address, tcp_port=None, timeout=3):
-    """
-    Check if a device is online by attempting TCP connection.
-    
-    Args:
-        ip_address: Target IP address
-        tcp_port: TCP port to check (e.g., 22 for SSH, 3389 for RDP)
-        timeout: Connection timeout in seconds
-        
-    Returns:
-        True if device responds on the port, False otherwise
-    """
-    if not tcp_port:
-        return None
-    
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(timeout)
-        result = sock.connect_ex((ip_address, tcp_port))
-        sock.close()
-        return result == 0
-    except Exception as e:
-        logger.debug(f"Online check failed for {ip_address}:{tcp_port}: {e}")
-        return False
+def record_status(device, status_info, checked_at):
+    """Persist last_seen_online and build the API payload for a status check."""
+    if status_info['online']:
+        device.last_seen_online = checked_at
+        device.save(update_fields=['last_seen_online'])
+    return {
+        'id': device.id,
+        **status_info,
+        'checked_at': checked_at,
+        'last_seen_online': device.last_seen_online,
+    }
 
 
 class DeviceViewSet(viewsets.ModelViewSet):
@@ -93,6 +81,8 @@ class DeviceViewSet(viewsets.ModelViewSet):
     - partial_update: PATCH /api/devices/{id}/
     - destroy: DELETE /api/devices/{id}/
     - wake: POST /api/devices/{id}/wake/
+    - status: GET /api/devices/{id}/status/
+    - status_all: GET /api/devices/status/
     """
     queryset = Device.objects.all()
     serializer_class = DeviceSerializer
@@ -213,24 +203,12 @@ class DeviceViewSet(viewsets.ModelViewSet):
                 f"via {broadcast_address}:{port} by user {request.user.username}"
             )
             
-            # Check if we should verify device came online
+            # Optional quick reachability check (no waiting: the client polls
+            # GET /api/devices/{id}/status/ to follow the boot)
             check_online = request.query_params.get('check_online', 'false').lower() == 'true'
             device_online = None
-            
-            if check_online and device.tcp_check_port:
-                import time
-                # Wait a bit for device to boot
-                time.sleep(2)
-                device_online = check_device_online(
-                    device.ip_address,
-                    device.tcp_check_port,
-                    timeout=5
-                )
-                logger.info(
-                    f"Device {device.name} online check: "
-                    f"{'ONLINE' if device_online else 'OFFLINE'} "
-                    f"on port {device.tcp_check_port}"
-                )
+            if check_online:
+                device_online = check_device(device)['online']
             
             # Prepare response
             response_data = {
@@ -262,3 +240,30 @@ class DeviceViewSet(viewsets.ModelViewSet):
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+    
+    @action(detail=True, methods=['get'], url_path='status')
+    def device_status(self, request, pk=None):
+        """
+        Check whether the device is currently reachable.
+        
+        GET /api/devices/{id}/status/
+        
+        Uses a TCP connect to tcp_check_port when configured, falling back to ping.
+        """
+        device = self.get_object()
+        payload = record_status(device, check_device(device), timezone.now())
+        return Response(DeviceStatusSerializer(payload).data)
+    
+    @action(detail=False, methods=['get'], url_path='status')
+    def status_all(self, request):
+        """
+        Check reachability of all devices (respects ?active=true/false), concurrently.
+        
+        GET /api/devices/status/
+        """
+        checked_at = timezone.now()
+        payload = [
+            record_status(device, status_info, checked_at)
+            for device, status_info in check_devices(self.get_queryset())
+        ]
+        return Response(DeviceStatusSerializer(payload, many=True).data)

@@ -73,6 +73,12 @@ class Device(models.Model):
         help_text='Timestamp of the last Wake-on-LAN packet sent'
     )
     
+    last_seen_online = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text='Last time a status check found the device online'
+    )
+    
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
