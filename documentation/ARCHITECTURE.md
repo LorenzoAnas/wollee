@@ -293,7 +293,7 @@ All configuration via `.env` file:
 **Optional Variables**:
 - `BACKEND_PORT` - Backend port (default: 8000)
 - `FRONTEND_PORT` - Frontend port (default: 3000)
-- `POSTGRES_PORT` - Database port (default: 5432)
+- `POSTGRES_PORT` - Database port (default: 5432), published on 127.0.0.1 only
 - `DJANGO_DEBUG` - Debug mode (default: True)
 - `DJANGO_ALLOWED_HOSTS` - Comma-separated hosts
 - `CORS_ALLOWED_ORIGINS` - Comma-separated origins

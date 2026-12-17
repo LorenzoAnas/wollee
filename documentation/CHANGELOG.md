@@ -18,6 +18,7 @@ All notable changes to the Wollee project.
 - Backend image now includes `ping` and `arping`
 
 ### Fixed
+- PostgreSQL is now published on 127.0.0.1 only instead of every interface, so it is no longer reachable from the LAN
 - Clearing the TCP Check Port field no longer fails with "A valid integer is required"
 
 ### Known Issues
